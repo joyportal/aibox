@@ -124,8 +124,8 @@ jobs:
           no-cache: ${{ inputs.no_cache || false }}
           build-args: |
             STRICT_CHECKSUMS=1
-            INSTALL_ANTIGRAVITY_IDE=${{ inputs.install_antigravity_ide == false && '0' || '1' }}
-            INSTALL_ORCA_IDE=${{ inputs.install_orca_ide == false && '0' || '1' }}
+            INSTALL_ANTIGRAVITY_IDE=${{ (github.event_name == 'workflow_dispatch' && inputs.install_antigravity_ide == false) && '0' || '1' }}
+            INSTALL_ORCA_IDE=${{ (github.event_name == 'workflow_dispatch' && inputs.install_orca_ide == false) && '0' || '1' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

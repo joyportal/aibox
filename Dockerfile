@@ -328,16 +328,22 @@ RUN set -eux; \
       update-alternatives --set gnome-www-browser /usr/local/bin/chrome-sandbox-wrapper; \
     fi; \
     # Wrap system antigravity launcher if installed so GUI & CLI invocations always pass --no-sandbox
-    if [ -x /usr/bin/antigravity ] && [ ! -e /usr/bin/antigravity.real ]; then \
-      mv /usr/bin/antigravity /usr/bin/antigravity.real; \
-      ln -sf /usr/local/bin/antigravity-sandbox-wrapper /usr/bin/antigravity; \
+    if [ "${INSTALL_ANTIGRAVITY_IDE}" = "1" ] && [ "${TARGETARCH}" = "amd64" ]; then \
+      test -x /usr/bin/antigravity || test -x /usr/bin/antigravity.real; \
+      if [ -x /usr/bin/antigravity ] && [ ! -e /usr/bin/antigravity.real ]; then \
+        mv /usr/bin/antigravity /usr/bin/antigravity.real; \
+        ln -sf /usr/local/bin/antigravity-sandbox-wrapper /usr/bin/antigravity; \
+      fi; \
     fi; \
     # Wrap Orca IDE binary if installed so GUI, CLI & orca:// deep links always pass --no-sandbox
-    if [ -x /opt/Orca/orca-ide ] && [ ! -e /opt/Orca/orca-ide.real ]; then \
-      mv /opt/Orca/orca-ide /opt/Orca/orca-ide.real; \
-      ln -sf /usr/local/bin/orca-sandbox-wrapper /opt/Orca/orca-ide; \
-      ln -sf /usr/local/bin/orca-sandbox-wrapper /usr/local/bin/orca; \
-      ln -sf /usr/local/bin/orca-sandbox-wrapper /usr/local/bin/orca-ide; \
+    if [ "${INSTALL_ORCA_IDE}" = "1" ]; then \
+      test -x /opt/Orca/orca-ide || test -x /opt/Orca/orca-ide.real; \
+      if [ -x /opt/Orca/orca-ide ] && [ ! -e /opt/Orca/orca-ide.real ]; then \
+        mv /opt/Orca/orca-ide /opt/Orca/orca-ide.real; \
+        ln -sf /usr/local/bin/orca-sandbox-wrapper /opt/Orca/orca-ide; \
+        ln -sf /usr/local/bin/orca-sandbox-wrapper /usr/local/bin/orca; \
+        ln -sf /usr/local/bin/orca-sandbox-wrapper /usr/local/bin/orca-ide; \
+      fi; \
     fi; \
     update-desktop-database /usr/local/share/applications || true; \
     update-desktop-database /usr/share/applications || true
