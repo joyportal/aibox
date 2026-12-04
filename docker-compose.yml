@@ -42,6 +42,7 @@ services:
     environment:
       USER_UID: ${USER_UID:?USER_UID is required}
       USER_GID: ${USER_GID:?USER_GID is required}
+      VNC_USER: ${VNC_USER:-${SANDBOX_USER:-sandbox}}
       VNC_PASSWORD: ${VNC_PASSWORD:?VNC_PASSWORD is required}
       VNC_GEOMETRY: ${VNC_GEOMETRY:-1920x1080}
       TZ: ${TZ:-UTC}

@@ -218,6 +218,7 @@ USER_GID=${uid}
 SANDBOX_SUBNET=${subnet}
 SANDBOX_DATA_DIR=${data_dir}
 DISK_QUOTA_SIZE=${quota}
+VNC_USER=${user}
 VNC_PASSWORD=${vnc_pw}
 TUNNEL_TOKEN=REPLACE_WITH_CLOUDFLARE_TUNNEL_TOKEN
 VNC_GEOMETRY=1920x1080
@@ -269,7 +270,7 @@ Next steps for tenant '${user}':
   4. Start the tenant stack:
        ./sandbox.sh up ${user}
   5. Share the KasmVNC login credentials with '${user}' via a secure channel:
-       Username: sandbox
+       Username: ${user} (override via VNC_USER in ${env_file})
        Password: (stored in ${env_file} -> VNC_PASSWORD)
 EOF
 }

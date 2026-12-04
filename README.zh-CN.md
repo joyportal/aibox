@@ -145,7 +145,7 @@ sudo nano users/alice.env
    - **Policy**：Action 选 `Allow`，Include → **Emails** 仅填 `alice@yourdomain.com`。
 4. **用户登录桌面（第二道防线）**：
    - 浏览器打开 `https://alice.example.com` → 通过 Cloudflare 邮箱验证。
-   - KasmVNC 登录框输入用户名 `sandbox` 和 `users/alice.env` 中自动生成的 `VNC_PASSWORD`（请通过安全渠道私发，勿明文落盘日志）。
+   - KasmVNC 登录框输入 `VNC_USER`（默认与租户名一致，如 `alice`，可在 `users/alice.env` 中自定义）和自动生成的 `VNC_PASSWORD`（请通过安全渠道私发，勿明文落盘日志）。
 5. **（可选）为单用户开启加固 SSH（仅公钥）**：
    - 在 `users/alice.env` 设置 `ENABLE_SSH=true` 与 `SSH_AUTHORIZED_KEYS=ssh-ed25519 ...`。
    - 在该用户的 Tunnel 中新增 Public Hostname：`ssh-alice.example.com` → `SSH` → `sandbox:2222`（并配独立单邮箱 Access Application）。

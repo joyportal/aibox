@@ -19,6 +19,7 @@ SANDBOX_USER="sandbox"
 SANDBOX_HOME="/home/${SANDBOX_USER}"
 USER_UID="${USER_UID:-2000}"
 USER_GID="${USER_GID:-2000}"
+VNC_USER="${VNC_USER:-sandbox}"
 ENABLE_SSH="${ENABLE_SSH:-false}"
 
 log() {
@@ -38,7 +39,10 @@ if ! [[ "${USER_GID}" =~ ^[0-9]+$ ]] || [ "${USER_GID}" -lt 1000 ] || [ "${USER_
   die "USER_GID must be an integer between 1000 and 65000 (got: ${USER_GID})"
 fi
 
-# 2. Validate VNC password (enforce strong per-user password, never default/logged)
+# 2. Validate VNC user & password (enforce strong per-user password, never default/logged)
+if ! [[ "${VNC_USER}" =~ ^[a-zA-Z0-9._-]{1,32}$ ]]; then
+  die "VNC_USER must be 1-32 alphanumeric/._- characters (got: ${VNC_USER})"
+fi
 VNC_PASSWORD="${VNC_PASSWORD:-}"
 if [ -z "${VNC_PASSWORD}" ]; then
   die "VNC_PASSWORD is required. Generate one with ./sandbox.sh add <user>."
@@ -119,17 +123,19 @@ rm -rf /tmp/.X1-lock /tmp/.X11-unix/X1 2>/dev/null || true
 mkdir -p /tmp/.X11-unix
 chmod 1777 /tmp/.X11-unix
 
-# 5. Set KasmVNC password as target non-root user (never printed to stdout/stderr)
+# 5. Set KasmVNC user & password as target non-root user (recreate file so old usernames cannot linger)
 KASMPASSWD_BIN="$(command -v kasmvncpasswd || command -v vncpasswd)"
+rm -f "${SANDBOX_HOME}/.kasmpasswd"
 setpriv \
   --reuid="${USER_UID}" \
   --regid="${USER_GID}" \
   --init-groups \
   env HOME="${SANDBOX_HOME}" USER="${SANDBOX_USER}" \
-  bash -c 'printf "%s\n%s\n" "$1" "$1" | "$2" -u sandbox -w -o >/dev/null 2>&1' \
-  _ "${VNC_PASSWORD}" "${KASMPASSWD_BIN}"
+  bash -c 'printf "%s\n%s\n" "$1" "$1" | "$2" -u "$3" -w -o >/dev/null 2>&1' \
+  _ "${VNC_PASSWORD}" "${KASMPASSWD_BIN}" "${VNC_USER}"
 chmod 0600 "${SANDBOX_HOME}/.kasmpasswd"
 chown "${USER_UID}:${USER_GID}" "${SANDBOX_HOME}/.kasmpasswd"
+log "Configured KasmVNC login user '${VNC_USER}'"
 
 # 6. Optional hardened SSH daemon (disabled by default; pubkey-only when enabled)
 if [ "${ENABLE_SSH}" = "true" ]; then

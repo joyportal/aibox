@@ -145,7 +145,7 @@ For each user (e.g., `alice`):
    - **Policy**: `Allow` → **Include Emails**: `alice@yourdomain.com` only.
 4. **User Login (Two Layers of Auth)**:
    - Visit `https://alice.example.com` → authenticate via Cloudflare Access.
-   - Sign into KasmVNC with username `sandbox` and the auto-generated `VNC_PASSWORD` from `users/alice.env` (share via a secure channel; never log it).
+   - Sign into KasmVNC with `VNC_USER` (defaults to the tenant username, e.g., `alice`) and the auto-generated `VNC_PASSWORD` from `users/alice.env` (share via a secure channel; never log it).
 5. **(Optional) Per-User Hardened Pubkey-Only SSH**:
    - Set `ENABLE_SSH=true` and `SSH_AUTHORIZED_KEYS=ssh-ed25519 ...` in `users/alice.env`.
    - Add a Tunnel Public Hostname `ssh-alice.example.com` → `SSH` → `sandbox:2222` with its own single-email Access Application.
