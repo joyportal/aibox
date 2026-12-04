@@ -17,7 +17,7 @@
 | 维度 | 方案 |
 | :--- | :--- |
 | **共享只读基础镜像** | `ghcr.io/joyportal/aibox:latest` — `Ubuntu 24.04`（`@sha256:` 摘要锁定）+ `XFCE4` + `KasmVNC`（强制 HTTPS/WSS，无明文 VNC） |
-| **预装浏览器 & IDE** | Google Chrome Stable & Google Antigravity IDE（官方 GPG 签名 APT 源），均带 `--no-sandbox --disable-dev-shm-usage` 包装脚本并注册为 `x-www-browser` 与 OAuth 深链处理器 |
+| **预装浏览器 & IDE** | Google Chrome Stable、Google Antigravity IDE（官方 GPG 签名 APT 源）与 **Orca IDE**（`stablyai/orca` 官方 `.deb` + SHA256 校验），均带 `--no-sandbox --disable-dev-shm-usage` 包装脚本并注册为 `x-www-browser` 与 OAuth 深链处理器 |
 | **预装 AI Agent** | **Claude Code (`claude`)**、**OpenCode (`opencode`)**、**Codex CLI (`codex`)**、**Pi (`pi`)**、**Antigravity IDE (`antigravity`) + `agy` CLI**，另含 Node.js 22 LTS、Python 3、Git、`ripgrep`、`fd`、`tmux`、`jq` |
 | **Cloudflare 组织方式** | **每用户独立 Compose 实例 + 独立轻量 `cloudflared` Sidecar**（单个仅约 30MB 内存，`read_only: true`、`cap_drop: [ALL]`、零卷挂载）；增删重启单用户完全不影响他人 |
 | **多租户网络隔离** | 每用户独立 Docker 网桥（`br-sg<uid>`，专属 `172.30.<N>.0/28` 子网）+ 宿主机 `DOCKER-USER` / `INPUT` 防火墙，阻断跨租户互访、云元数据（`169.254.169.254`）、宿主机全端口与私有内网 |

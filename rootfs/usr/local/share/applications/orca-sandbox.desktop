@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=Orca IDE
+GenericName=AI Agent IDE
+Comment=Next-gen IDE for parallel agentic development (container-safe)
+Exec=/usr/local/bin/orca-sandbox-wrapper %U
+Terminal=false
+Icon=orca-ide
+Type=Application
+StartupWMClass=orca
+Categories=Development;IDE;
+MimeType=text/markdown;text/csv;text/tab-separated-values;x-scheme-handler/orca;
+StartupNotify=true

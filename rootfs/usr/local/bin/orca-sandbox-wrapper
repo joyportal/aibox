@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Container-safe Orca IDE (Electron) wrapper:
+# Ensures Electron launches cleanly inside an unprivileged container and handles orca:// deep links.
+if [ -x /opt/Orca/orca-ide.real ]; then
+  exec /opt/Orca/orca-ide.real \
+    --no-sandbox \
+    --disable-dev-shm-usage \
+    --disable-gpu-sandbox \
+    "$@"
+else
+  echo "ERROR: Orca IDE binary (/opt/Orca/orca-ide.real) is not installed in this image." >&2
+  exit 1
+fi

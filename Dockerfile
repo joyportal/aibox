@@ -28,15 +28,21 @@ ARG NODE_SHA256_ARM64=2babb9eb5264860d540849f4b064a6fbdebcdc323657d9d382ce23d313
 ARG KASMVNC_VERSION=1.4.0
 # Verified SHA256 for kasmvncserver_noble_1.4.0_amd64.deb (refresh via ./scripts/update-pins.sh)
 ARG KASMVNC_SHA256=12bac6014149c5fdee75f0d403785aaa3e5dd4ea222de73253a5d4181bc9567e
+
+ARG ORCA_VERSION=1.4.290
+ARG ORCA_SHA256_AMD64=ba2c8d8a12b856e419198d00f5f32eace11e0dfce3073e17f73190ed1ca1f3cf
+ARG ORCA_SHA256_ARM64=451ee1910c668c3ab81a66caed33e288a7ade7dfd599a90b2e1df0dda93dc160
+
 ARG STRICT_CHECKSUMS=1
 
-# Optional toggles for AI agents (all enabled by default per project spec)
+# Optional toggles for AI agents & IDEs (all enabled by default)
 ARG INSTALL_CLAUDE_CODE=1
 ARG INSTALL_OPENCODE=1
 ARG INSTALL_CODEX=1
 ARG INSTALL_PI=1
 ARG INSTALL_ANTIGRAVITY_IDE=1
 ARG INSTALL_AGY_CLI=1
+ARG INSTALL_ORCA_IDE=1
 
 # Default non-root user inside the container (UID/GID aligned at runtime to host USER_UID/USER_GID)
 ARG SANDBOX_USER=sandbox
@@ -191,6 +197,31 @@ RUN set -eux; \
     rm -rf /var/lib/apt/lists/*
 
 # ------------------------------------------------------------------------------
+# Layer 4b: Orca IDE (stablyai/orca pinned .deb with SHA256 verification)
+# ------------------------------------------------------------------------------
+RUN set -eux; \
+    if [ "${INSTALL_ORCA_IDE}" = "1" ]; then \
+      case "${TARGETARCH}" in \
+        amd64) ORCA_SHA="${ORCA_SHA256_AMD64}" ;; \
+        arm64) ORCA_SHA="${ORCA_SHA256_ARM64}" ;; \
+        *) echo "Unsupported TARGETARCH for Orca IDE: ${TARGETARCH}" >&2; exit 1 ;; \
+      esac; \
+      ORCA_DEB="orca-ide_${ORCA_VERSION}_${TARGETARCH}.deb"; \
+      ORCA_URL="https://github.com/stablyai/orca/releases/download/v${ORCA_VERSION}/${ORCA_DEB}"; \
+      curl -fsSL --retry 3 -o "/tmp/${ORCA_DEB}" "${ORCA_URL}"; \
+      if [ -n "${ORCA_SHA}" ]; then \
+        echo "${ORCA_SHA}  /tmp/${ORCA_DEB}" | sha256sum -c -; \
+      elif [ "${STRICT_CHECKSUMS}" = "1" ]; then \
+        echo "ERROR: STRICT_CHECKSUMS=1 requires ORCA_SHA256_${TARGETARCH} to be set." >&2; \
+        exit 1; \
+      fi; \
+      apt-get update; \
+      apt-get install -y --no-install-recommends "/tmp/${ORCA_DEB}"; \
+      rm -f "/tmp/${ORCA_DEB}"; \
+      rm -rf /var/lib/apt/lists/*; \
+    fi
+
+# ------------------------------------------------------------------------------
 # Layer 5: Node.js 22 LTS (official binary tarball with SHA256 verification)
 # ------------------------------------------------------------------------------
 RUN set -eux; \
@@ -287,7 +318,8 @@ RUN set -eux; \
       /usr/local/bin/entrypoint.sh \
       /usr/local/bin/start-session.sh \
       /usr/local/bin/chrome-sandbox-wrapper \
-      /usr/local/bin/antigravity-sandbox-wrapper; \
+      /usr/local/bin/antigravity-sandbox-wrapper \
+      /usr/local/bin/orca-sandbox-wrapper; \
     # Register Chrome sandbox wrapper as default x-www-browser for OAuth & deep links
     if [ -x /usr/bin/google-chrome-stable ]; then \
       update-alternatives --install /usr/bin/x-www-browser x-www-browser /usr/local/bin/chrome-sandbox-wrapper 200; \
@@ -299,6 +331,13 @@ RUN set -eux; \
     if [ -x /usr/bin/antigravity ] && [ ! -e /usr/bin/antigravity.real ]; then \
       mv /usr/bin/antigravity /usr/bin/antigravity.real; \
       ln -sf /usr/local/bin/antigravity-sandbox-wrapper /usr/bin/antigravity; \
+    fi; \
+    # Wrap Orca IDE binary if installed so GUI, CLI & orca:// deep links always pass --no-sandbox
+    if [ -x /opt/Orca/orca-ide ] && [ ! -e /opt/Orca/orca-ide.real ]; then \
+      mv /opt/Orca/orca-ide /opt/Orca/orca-ide.real; \
+      ln -sf /usr/local/bin/orca-sandbox-wrapper /opt/Orca/orca-ide; \
+      ln -sf /usr/local/bin/orca-sandbox-wrapper /usr/local/bin/orca; \
+      ln -sf /usr/local/bin/orca-sandbox-wrapper /usr/local/bin/orca-ide; \
     fi; \
     update-desktop-database /usr/local/share/applications || true; \
     update-desktop-database /usr/share/applications || true

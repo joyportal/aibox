@@ -28,6 +28,8 @@ for profile_dir in \
   "${HOME}/.config/google-chrome" \
   "${HOME}/.config/chromium" \
   "${HOME}/.config/Antigravity" \
+  "${HOME}/.config/Orca" \
+  "${HOME}/.config/orca-ide" \
   "${HOME}/.config/Code"; do
   if [ -d "${profile_dir}" ]; then
     rm -f \
@@ -74,6 +76,7 @@ xdg-mime default google-chrome-sandbox.desktop x-scheme-handler/http 2>/dev/null
 xdg-mime default google-chrome-sandbox.desktop x-scheme-handler/https 2>/dev/null || true
 xdg-mime default google-chrome-sandbox.desktop text/html 2>/dev/null || true
 xdg-mime default antigravity-sandbox.desktop x-scheme-handler/antigravity 2>/dev/null || true
+xdg-mime default orca-sandbox.desktop x-scheme-handler/orca 2>/dev/null || true
 
 exec dbus-run-session -- startxfce4
 EOF
@@ -85,6 +88,9 @@ if [ -d "${HOME}/Desktop" ] && [ -z "$(ls -A "${HOME}/Desktop" 2>/dev/null)" ]; 
   cp /usr/local/share/applications/google-chrome-sandbox.desktop "${HOME}/Desktop/" 2>/dev/null || true
   if [ -x /usr/bin/antigravity.real ]; then
     cp /usr/local/share/applications/antigravity-sandbox.desktop "${HOME}/Desktop/" 2>/dev/null || true
+  fi
+  if [ -x /opt/Orca/orca-ide.real ]; then
+    cp /usr/local/share/applications/orca-sandbox.desktop "${HOME}/Desktop/" 2>/dev/null || true
   fi
   if [ -f /usr/share/applications/xfce4-terminal.desktop ]; then
     cp /usr/share/applications/xfce4-terminal.desktop "${HOME}/Desktop/" 2>/dev/null || true
