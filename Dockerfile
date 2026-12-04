@@ -33,6 +33,14 @@ ARG ORCA_VERSION=1.4.290
 ARG ORCA_SHA256_AMD64=ba2c8d8a12b856e419198d00f5f32eace11e0dfce3073e17f73190ed1ca1f3cf
 ARG ORCA_SHA256_ARM64=451ee1910c668c3ab81a66caed33e288a7ade7dfd599a90b2e1df0dda93dc160
 
+ARG HERDR_VERSION=0.9.5
+ARG HERDR_SHA256_AMD64=14d9e8bc8b4a9e0118d77c32266f76d461f09b40342eb23752960bd89f59929d
+ARG HERDR_SHA256_ARM64=17d7536f2da50859523680ef279dffcac8e4a235f4e46fe8da6c2ec44141897c
+
+ARG HC_VERSION=0.1.23
+ARG HC_SHA256_AMD64=c2779a183d8dae5183e08a3492b7fcb24e95d5da26386428365a884a9c02066d
+ARG HC_SHA256_ARM64=7ea2d4a3ed1d5b8b93331f72666aabf6e219dc73c1791a84ab4ff4a6ef93483d
+
 ARG STRICT_CHECKSUMS=1
 
 # Optional toggles for AI agents & IDEs (all enabled by default)
@@ -44,6 +52,7 @@ ARG INSTALL_ANTIGRAVITY_IDE=1
 ARG INSTALL_AGY_CLI=1
 ARG INSTALL_ORCA_IDE=1
 ARG INSTALL_TAILSCALE=1
+ARG INSTALL_HERDR=1
 
 # Default non-root user inside the container (UID/GID aligned at runtime to host USER_UID/USER_GID)
 ARG SANDBOX_USER=sandbox
@@ -315,6 +324,35 @@ RUN set -eux; \
         test -n "${AGY_BIN}"; \
         ln -sf "${AGY_BIN}" /usr/local/bin/agy; \
       fi; \
+    fi
+
+# ------------------------------------------------------------------------------
+# Layer 6b: Herdr & Herdr Core (hc) — pinned standalone binaries with SHA256
+# ------------------------------------------------------------------------------
+RUN set -eux; \
+    if [ "${INSTALL_HERDR}" = "1" ]; then \
+      case "${TARGETARCH}" in \
+        amd64) HERDR_ARCH="x86_64";  HERDR_SHA="${HERDR_SHA256_AMD64}"; HC_SHA="${HC_SHA256_AMD64}" ;; \
+        arm64) HERDR_ARCH="aarch64"; HERDR_SHA="${HERDR_SHA256_ARM64}"; HC_SHA="${HC_SHA256_ARM64}" ;; \
+        *) echo "Unsupported TARGETARCH for herdr/hc: ${TARGETARCH}" >&2; exit 1 ;; \
+      esac; \
+      # Install herdr
+      curl -fsSL --retry 3 -o /tmp/herdr \
+        "https://github.com/herdrdev/herdr/releases/download/v${HERDR_VERSION}/herdr-linux-${HERDR_ARCH}"; \
+      echo "${HERDR_SHA}  /tmp/herdr" | sha256sum -c -; \
+      install -m 0755 /tmp/herdr /usr/local/bin/herdr; \
+      rm -f /tmp/herdr; \
+      # Install herdr-core (hc)
+      curl -fsSL --retry 3 -o /tmp/herdr-core.tar.gz \
+        "https://releases.herdr.dev/core/${HC_VERSION}/herdr-core-linux-${HERDR_ARCH}.tar.gz"; \
+      echo "${HC_SHA}  /tmp/herdr-core.tar.gz" | sha256sum -c -; \
+      mkdir -p /tmp/herdr-core-extract; \
+      tar -xzf /tmp/herdr-core.tar.gz -C /tmp/herdr-core-extract; \
+      install -m 0755 /tmp/herdr-core-extract/herdr-core /usr/local/bin/herdr-core; \
+      ln -sf /usr/local/bin/herdr-core /usr/local/bin/hc; \
+      rm -rf /tmp/herdr-core.tar.gz /tmp/herdr-core-extract; \
+      herdr --version; \
+      hc --version; \
     fi
 
 # ------------------------------------------------------------------------------

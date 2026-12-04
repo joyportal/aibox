@@ -36,6 +36,10 @@ on:
         description: "Include Tailscale client & daemon"
         type: boolean
         default: true
+      install_herdr:
+        description: "Include Herdr & Herdr Core (hc)"
+        type: boolean
+        default: true
       no_cache:
         description: "Build without Docker layer cache (force fresh agent installs)"
         type: boolean
@@ -132,6 +136,7 @@ jobs:
             INSTALL_ANTIGRAVITY_IDE=${{ (github.event_name == 'workflow_dispatch' && inputs.install_antigravity_ide == false) && '0' || '1' }}
             INSTALL_ORCA_IDE=${{ (github.event_name == 'workflow_dispatch' && inputs.install_orca_ide == false) && '0' || '1' }}
             INSTALL_TAILSCALE=${{ (github.event_name == 'workflow_dispatch' && inputs.install_tailscale == false) && '0' || '1' }}
+            INSTALL_HERDR=${{ (github.event_name == 'workflow_dispatch' && inputs.install_herdr == false) && '0' || '1' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
