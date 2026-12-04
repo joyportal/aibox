@@ -15,7 +15,7 @@
 
 services:
   sandbox:
-    image: ${SANDBOX_IMAGE:-aibox-sandbox:latest}
+    image: ${SANDBOX_IMAGE:-ghcr.io/joyportal/aibox:latest}
     container_name: sg-${SANDBOX_USER}-sandbox
     hostname: ${SANDBOX_USER}-sandbox
     restart: unless-stopped

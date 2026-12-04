@@ -15,6 +15,7 @@ COMPOSE_SSH_FILE="${ROOT_DIR}/docker-compose.ssh.yml"
 QUOTA_SCRIPT="${ROOT_DIR}/scripts/manage-quota-disk.sh"
 PINS_FILE="${ROOT_DIR}/.build-pins.env"
 SANDBOX_BASE_DIR="${SANDBOX_BASE_DIR:-/srv/sandboxes}"
+DEFAULT_SANDBOX_IMAGE="${SANDBOX_IMAGE:-ghcr.io/joyportal/aibox:latest}"
 
 die() {
   printf '[sandbox] ERROR: %s\n' "$*" >&2
@@ -30,7 +31,8 @@ usage() {
 Usage: ./sandbox.sh <command> [args]
 
 Commands:
-  build [--strict]                 Build shared base image (auto-loads .build-pins.env if present)
+  pull                             Pull the latest pre-built shared image from GHCR
+  build [--strict]                 Build shared base image locally (auto-loads .build-pins.env if present)
   add <user> [--quota 50G] [--uid N] [--no-loop-disk]
                                    Create isolated tenant config + quota disk image
   up <user>                        Start (or update) a single user's stack
@@ -43,7 +45,7 @@ Commands:
   remove <user> [--purge-data]     Stop stack and remove user config (and optionally disk data)
 
 Examples:
-  ./sandbox.sh build
+  ./sandbox.sh pull
   sudo ./sandbox.sh add alice --quota 50G
   # Edit users/alice.env to paste TUNNEL_TOKEN, then:
   ./sandbox.sh up alice
@@ -103,6 +105,12 @@ next_available_uid() {
   printf '%d' "$((max_uid + 1))"
 }
 
+cmd_pull() {
+  info "Pulling shared base image ${DEFAULT_SANDBOX_IMAGE} ..."
+  docker pull "${DEFAULT_SANDBOX_IMAGE}"
+  info "Pull complete: ${DEFAULT_SANDBOX_IMAGE}"
+}
+
 cmd_build() {
   local strict=0
   while [ "$#" -gt 0 ]; do
@@ -129,9 +137,9 @@ cmd_build() {
     build_args+=(--build-arg "STRICT_CHECKSUMS=1")
   fi
 
-  info "Building shared base image aibox-sandbox:latest ..."
-  docker build "${build_args[@]}" -t aibox-sandbox:latest "${ROOT_DIR}"
-  info "Build complete: aibox-sandbox:latest"
+  info "Building shared base image ${DEFAULT_SANDBOX_IMAGE} ..."
+  docker build "${build_args[@]}" -t "${DEFAULT_SANDBOX_IMAGE}" "${ROOT_DIR}"
+  info "Build complete: ${DEFAULT_SANDBOX_IMAGE}"
 }
 
 cmd_add() {
@@ -222,7 +230,7 @@ SHM_SIZE=1g
 TMPFS_SIZE=512m
 CPU_LIMIT=2.0
 PIDS_LIMIT=1024
-SANDBOX_IMAGE=aibox-sandbox:latest
+SANDBOX_IMAGE=${DEFAULT_SANDBOX_IMAGE}
 CLOUDFLARED_IMAGE=cloudflare/cloudflared:2026.11.2@sha256:55c7e3e8d89d5e8d20b75a82f3602cbf98e06db406e73e282073cfdc5a9a3af6
 EOF
   chmod 0600 "${env_file}"
@@ -493,6 +501,7 @@ main() {
   shift
 
   case "${cmd}" in
+    pull)    cmd_pull "$@" ;;
     build)   cmd_build "$@" ;;
     add)     cmd_add "$@" ;;
     up)      cmd_up "$@" ;;

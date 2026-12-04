@@ -1,6 +1,7 @@
 .git
 .gitignore
-README.md
+README*.md
+LICENSE
 new-sandbox-prompt.md
 users/
 scripts/
