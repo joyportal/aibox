@@ -6,7 +6,7 @@ desktop:
   pixel_depth: 24
 
 network:
-  protocol: https
+  protocol: http
   interface: 0.0.0.0
   websocket_port: 6901
   use_ipv4: true
