@@ -436,9 +436,9 @@ cmd_verify() {
   check "sandbox desktop has CapEff=0000000000000000" "$(echo "${proc_status}" | grep -qE "^CapEff:\s+0000000000000000" && echo 1 || echo 0)"
   check "sandbox desktop has NoNewPrivs=1" "$(echo "${proc_status}" | grep -qE "^NoNewPrivs:\s+1" && echo 1 || echo 0)"
 
-  # 4. Secrets scrubbed from running session environment
+  # 4. Secrets scrubbed from running session environment (run as tenant UID since CAP_SYS_PTRACE is dropped)
   local leaked
-  leaked="$(docker exec "${sb}" bash -c 'pid=$(pgrep -n Xvnc || pgrep -n start-session.sh); tr "\0" "\n" < "/proc/${pid}/environ" | grep -E "^(VNC_PASSWORD|TUNNEL_TOKEN|SSH_AUTHORIZED_KEYS)=" || true')"
+  leaked="$(docker exec --user "${uid}:${uid}" "${sb}" bash -c 'pid=$(pgrep -n Xvnc || pgrep -n start-session.sh); tr "\0" "\n" < "/proc/${pid}/environ" | grep -E "^(VNC_PASSWORD|TUNNEL_TOKEN|SSH_AUTHORIZED_KEYS)=" || true')"
   check "VNC_PASSWORD / TUNNEL_TOKEN absent from desktop session env" "$([ -z "${leaked}" ] && echo 1 || echo 0)"
 
   # 5. No sudo binary inside container
