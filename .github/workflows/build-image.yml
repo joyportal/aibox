@@ -32,6 +32,10 @@ on:
         description: "Include Orca IDE (stablyai/orca)"
         type: boolean
         default: true
+      install_tailscale:
+        description: "Include Tailscale client & daemon"
+        type: boolean
+        default: true
       no_cache:
         description: "Build without Docker layer cache (force fresh agent installs)"
         type: boolean
@@ -72,6 +76,7 @@ jobs:
         run: |
           docker compose -p sg-ci --env-file users/user.env.example -f docker-compose.yml config >/dev/null
           docker compose -p sg-ci --env-file users/user.env.example -f docker-compose.yml -f docker-compose.ssh.yml config >/dev/null
+          docker compose -p sg-ci --env-file users/user.env.example -f docker-compose.yml -f docker-compose.tailscale.yml config >/dev/null
 
   build:
     name: Build & Push Sandbox Image (amd64)
@@ -126,6 +131,7 @@ jobs:
             STRICT_CHECKSUMS=1
             INSTALL_ANTIGRAVITY_IDE=${{ (github.event_name == 'workflow_dispatch' && inputs.install_antigravity_ide == false) && '0' || '1' }}
             INSTALL_ORCA_IDE=${{ (github.event_name == 'workflow_dispatch' && inputs.install_orca_ide == false) && '0' || '1' }}
+            INSTALL_TAILSCALE=${{ (github.event_name == 'workflow_dispatch' && inputs.install_tailscale == false) && '0' || '1' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

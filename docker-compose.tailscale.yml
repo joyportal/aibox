@@ -1,0 +1,18 @@
+# ==============================================================================
+# Optional Tailscale Kernel TUN Overlay
+# Loaded automatically by sandbox.sh ONLY when ENABLE_TAILSCALE=true and
+# TAILSCALE_MODE=tun (for transparent tailscale0 + MagicDNS networking).
+#
+# Note: CAP_NET_ADMIN / CAP_NET_RAW are scoped strictly to this tenant's own
+# isolated network namespace, and the desktop session still drops to UID/GID
+# with CapEff=0 and NoNewPrivs=1. For zero extra caps/devices, set
+# TAILSCALE_MODE=userspace instead (uses local SOCKS5 :1055 / HTTP :1056).
+# ==============================================================================
+
+services:
+  sandbox:
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    devices:
+      - /dev/net/tun:/dev/net/tun

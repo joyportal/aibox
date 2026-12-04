@@ -150,6 +150,17 @@ sudo nano users/alice.env
    - 在 `users/alice.env` 设置 `ENABLE_SSH=true` 与 `SSH_AUTHORIZED_KEYS=ssh-ed25519 ...`。
    - 在该用户的 Tunnel 中新增 Public Hostname：`ssh-alice.example.com` → `SSH` → `sandbox:2222`（并配独立单邮箱 Access Application）。
    - 执行 `./sandbox.sh up alice`（脚本会自动加载 `docker-compose.ssh.yml`，仅为启用 SSH 的用户按需增加 `SYS_CHROOT`）。
+6. **（可选）为单用户开启 Tailscale（通过 `.env` 配置）**：
+   - 镜像已通过官方签名 APT 源预装 `tailscale` / `tailscaled`，默认关闭（`ENABLE_TAILSCALE=false`）。
+   - 在 `users/alice.env` 中配置即可启用：
+     ```env
+     ENABLE_TAILSCALE=true
+     TAILSCALE_MODE=tun                 # tun（透明 tailscale0 + MagicDNS）或 userspace（零额外权限，本地 SOCKS5 :1055 / HTTP :1056）
+     TAILSCALE_AUTHKEY=tskey-auth-...   # 可选自动登录 Key（启动后即从桌面环境清除）；留空则在容器终端手动执行 tailscale up
+     TAILSCALE_HOSTNAME=alice-sandbox
+     TAILSCALE_EXTRA_ARGS=              # 可选附加参数，如 --accept-routes
+     ```
+   - 执行 `./sandbox.sh up alice`（仅 `tun` 模式会自动加载 `docker-compose.tailscale.yml`；节点状态持久化在 `/home/sandbox/.tailscale/`，重启不掉线）。
 
 ---
 

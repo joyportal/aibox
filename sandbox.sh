@@ -12,6 +12,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 USERS_DIR="${ROOT_DIR}/users"
 COMPOSE_FILE="${ROOT_DIR}/docker-compose.yml"
 COMPOSE_SSH_FILE="${ROOT_DIR}/docker-compose.ssh.yml"
+COMPOSE_TS_FILE="${ROOT_DIR}/docker-compose.tailscale.yml"
 QUOTA_SCRIPT="${ROOT_DIR}/scripts/manage-quota-disk.sh"
 PINS_FILE="${ROOT_DIR}/.build-pins.env"
 SANDBOX_BASE_DIR="${SANDBOX_BASE_DIR:-/srv/sandboxes}"
@@ -81,11 +82,16 @@ compose_for_user() {
   env_file="$(env_file_for "${user}")"
   [ -f "${env_file}" ] || die "User config not found: ${env_file} (run './sandbox.sh add ${user}' first)"
 
-  local enable_ssh
+  local enable_ssh enable_ts ts_mode
   enable_ssh="$(read_env_var "${env_file}" "ENABLE_SSH")"
+  enable_ts="$(read_env_var "${env_file}" "ENABLE_TAILSCALE")"
+  ts_mode="$(read_env_var "${env_file}" "TAILSCALE_MODE")"
   local -a compose_args=(-p "sg-${user}" --env-file "${env_file}" -f "${COMPOSE_FILE}")
   if [ "${enable_ssh}" = "true" ]; then
     compose_args+=(-f "${COMPOSE_SSH_FILE}")
+  fi
+  if [ "${enable_ts}" = "true" ] && [ "${ts_mode:-tun}" = "tun" ]; then
+    compose_args+=(-f "${COMPOSE_TS_FILE}")
   fi
 
   docker compose "${compose_args[@]}" "$@"
@@ -225,6 +231,11 @@ VNC_GEOMETRY=1920x1080
 TZ=UTC
 ENABLE_SSH=false
 SSH_AUTHORIZED_KEYS=
+ENABLE_TAILSCALE=false
+TAILSCALE_MODE=tun
+TAILSCALE_AUTHKEY=
+TAILSCALE_HOSTNAME=${user}-sandbox
+TAILSCALE_EXTRA_ARGS=
 MEM_LIMIT=4g
 MEMSWAP_LIMIT=5g
 SHM_SIZE=1g
@@ -439,8 +450,8 @@ cmd_verify() {
 
   # 4. Secrets scrubbed from running session environment (run as tenant UID since CAP_SYS_PTRACE is dropped)
   local leaked
-  leaked="$(docker exec --user "${uid}:${uid}" "${sb}" bash -c 'pid=$(pgrep -n Xvnc || pgrep -n start-session.sh); tr "\0" "\n" < "/proc/${pid}/environ" | grep -E "^(VNC_PASSWORD|TUNNEL_TOKEN|SSH_AUTHORIZED_KEYS)=" || true')"
-  check "VNC_PASSWORD / TUNNEL_TOKEN absent from desktop session env" "$([ -z "${leaked}" ] && echo 1 || echo 0)"
+  leaked="$(docker exec --user "${uid}:${uid}" "${sb}" bash -c 'pid=$(pgrep -n Xvnc || pgrep -n start-session.sh); tr "\0" "\n" < "/proc/${pid}/environ" | grep -E "^(VNC_PASSWORD|TUNNEL_TOKEN|SSH_AUTHORIZED_KEYS|TAILSCALE_AUTHKEY)=" || true')"
+  check "VNC_PASSWORD / TUNNEL_TOKEN / TAILSCALE_AUTHKEY absent from session env" "$([ -z "${leaked}" ] && echo 1 || echo 0)"
 
   # 5. No sudo binary inside container
   local has_sudo

@@ -43,6 +43,7 @@ ARG INSTALL_PI=1
 ARG INSTALL_ANTIGRAVITY_IDE=1
 ARG INSTALL_AGY_CLI=1
 ARG INSTALL_ORCA_IDE=1
+ARG INSTALL_TAILSCALE=1
 
 # Default non-root user inside the container (UID/GID aligned at runtime to host USER_UID/USER_GID)
 ARG SANDBOX_USER=sandbox
@@ -219,6 +220,24 @@ RUN set -eux; \
       apt-get install -y --no-install-recommends "/tmp/${ORCA_DEB}"; \
       rm -f "/tmp/${ORCA_DEB}"; \
       rm -rf /var/lib/apt/lists/*; \
+    fi
+
+# ------------------------------------------------------------------------------
+# Layer 4c: Tailscale (official GPG-signed APT repository for Ubuntu 24.04)
+# ------------------------------------------------------------------------------
+RUN set -eux; \
+    if [ "${INSTALL_TAILSCALE}" = "1" ]; then \
+      install -d -m 0755 /usr/share/keyrings /run/tailscale; \
+      curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/noble.noarmor.gpg \
+        -o /usr/share/keyrings/tailscale-archive-keyring.gpg; \
+      chmod 0644 /usr/share/keyrings/tailscale-archive-keyring.gpg; \
+      curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/noble.tailscale-keyring.list \
+        -o /etc/apt/sources.list.d/tailscale.list; \
+      apt-get update; \
+      apt-get install -y --no-install-recommends tailscale iptables; \
+      rm -rf /var/lib/apt/lists/*; \
+      command -v tailscale >/dev/null; \
+      command -v tailscaled >/dev/null; \
     fi
 
 # ------------------------------------------------------------------------------

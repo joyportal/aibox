@@ -48,6 +48,11 @@ services:
       TZ: ${TZ:-UTC}
       ENABLE_SSH: ${ENABLE_SSH:-false}
       SSH_AUTHORIZED_KEYS: ${SSH_AUTHORIZED_KEYS:-}
+      ENABLE_TAILSCALE: ${ENABLE_TAILSCALE:-false}
+      TAILSCALE_MODE: ${TAILSCALE_MODE:-tun}
+      TAILSCALE_AUTHKEY: ${TAILSCALE_AUTHKEY:-}
+      TAILSCALE_HOSTNAME: ${TAILSCALE_HOSTNAME:-}
+      TAILSCALE_EXTRA_ARGS: ${TAILSCALE_EXTRA_ARGS:-}
     volumes:
       # Isolated per-tenant home directory (backed by fixed-size ext4 loop disk)
       - ${SANDBOX_DATA_DIR:?SANDBOX_DATA_DIR is required}/home:/home/sandbox:rw

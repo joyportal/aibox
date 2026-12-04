@@ -150,6 +150,17 @@ For each user (e.g., `alice`):
    - Set `ENABLE_SSH=true` and `SSH_AUTHORIZED_KEYS=ssh-ed25519 ...` in `users/alice.env`.
    - Add a Tunnel Public Hostname `ssh-alice.example.com` → `SSH` → `sandbox:2222` with its own single-email Access Application.
    - Run `./sandbox.sh up alice` (`sandbox.sh` automatically loads `docker-compose.ssh.yml` with `SYS_CHROOT` only for SSH-enabled users).
+6. **(Optional) Per-User Tailscale (via `.env`)**:
+   - Pre-installed from Tailscale's official signed APT repo (`tailscale` + `tailscaled`), disabled by default (`ENABLE_TAILSCALE=false`).
+   - Enable in `users/alice.env`:
+     ```env
+     ENABLE_TAILSCALE=true
+     TAILSCALE_MODE=tun                 # tun (transparent tailscale0 + MagicDNS) or userspace (zero extra caps, SOCKS5 :1055 / HTTP :1056)
+     TAILSCALE_AUTHKEY=tskey-auth-...   # optional headless login (scrubbed from desktop env); omit to run `tailscale up` interactively
+     TAILSCALE_HOSTNAME=alice-sandbox
+     TAILSCALE_EXTRA_ARGS=              # optional, e.g. --accept-routes
+     ```
+   - Run `./sandbox.sh up alice` (`sandbox.sh` auto-loads `docker-compose.tailscale.yml` only for `tun` mode; state persists in `/home/sandbox/.tailscale/`).
 
 ---
 
