@@ -1,0 +1,10 @@
+.git
+.gitignore
+README.md
+new-sandbox-prompt.md
+users/
+scripts/
+docker-compose*.yml
+sandbox.sh
+*.img
+*.env

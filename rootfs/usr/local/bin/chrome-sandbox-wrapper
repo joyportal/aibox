@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Container-safe Google Chrome wrapper:
+#   --no-sandbox             Required because container runs without CAP_SYS_ADMIN/userns
+#   --disable-dev-shm-usage  Avoids /dev/shm exhaustion crashes under memory quotas
+#   --no-first-run           Skips first-run wizard for smooth OAuth flows
+exec /usr/bin/google-chrome-stable \
+  --no-sandbox \
+  --disable-dev-shm-usage \
+  --no-first-run \
+  --no-default-browser-check \
+  --disable-background-networking \
+  --password-store=basic \
+  "$@"

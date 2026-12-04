@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Container-safe Antigravity IDE (Electron) wrapper:
+# Ensures Electron launches cleanly inside an unprivileged container and handles OAuth deep links.
+if [ -x /usr/bin/antigravity.real ]; then
+  exec /usr/bin/antigravity.real \
+    --no-sandbox \
+    --disable-dev-shm-usage \
+    --disable-gpu-sandbox \
+    "$@"
+else
+  echo "ERROR: Antigravity IDE binary (/usr/bin/antigravity.real) is not installed in this image." >&2
+  exit 1
+fi

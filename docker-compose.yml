@@ -1,0 +1,124 @@
+# ==============================================================================
+# Single-User Isolated AI Agent Sandbox Stack (Scheme A: Per-User Sidecar)
+# ==============================================================================
+# Usage (via ./sandbox.sh):
+#   docker compose -p sg-<user> --env-file users/<user>.env up -d
+#
+# Security guarantees:
+#   - Dedicated isolated bridge network (172.30.<N>.0/28) per user; NO shared net
+#   - Zero host ports published (0.0.0.0:*) on sandbox or cloudflared
+#   - cloudflared sidecar is read_only, cap_drop: ALL, no-new-privileges, zero mounts
+#   - TUNNEL_TOKEN is injected ONLY into cloudflared, NEVER into sandbox
+#   - Strict CPU, memory, swap, PID, core-dump, and log-rotation limits
+#   - Zero host credential/config mounts (~/.ssh, ~/.gitconfig, ~/.gemini, docker.sock)
+# ==============================================================================
+
+services:
+  sandbox:
+    image: ${SANDBOX_IMAGE:-aibox-sandbox:latest}
+    container_name: sg-${SANDBOX_USER}-sandbox
+    hostname: ${SANDBOX_USER}-sandbox
+    restart: unless-stopped
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      # Minimal temporary bootstrap caps used only during <100ms entrypoint.sh
+      # to align sandbox UID/GID to host USER_UID/USER_GID, then permanently
+      # cleared by `exec setpriv --reuid --regid --no-new-privs`.
+      - SETUID
+      - SETGID
+      - CHOWN
+      - FOWNER
+      - DAC_OVERRIDE
+    # NEVER publish ports on the host! Traffic enters exclusively via cloudflared.
+    expose:
+      - "6901"
+    dns:
+      - 1.1.1.1
+      - 9.9.9.9
+    environment:
+      USER_UID: ${USER_UID:?USER_UID is required}
+      USER_GID: ${USER_GID:?USER_GID is required}
+      VNC_PASSWORD: ${VNC_PASSWORD:?VNC_PASSWORD is required}
+      VNC_GEOMETRY: ${VNC_GEOMETRY:-1920x1080}
+      TZ: ${TZ:-UTC}
+      ENABLE_SSH: ${ENABLE_SSH:-false}
+      SSH_AUTHORIZED_KEYS: ${SSH_AUTHORIZED_KEYS:-}
+    volumes:
+      # Isolated per-tenant home directory (backed by fixed-size ext4 loop disk)
+      - ${SANDBOX_DATA_DIR:?SANDBOX_DATA_DIR is required}/home:/home/sandbox:rw
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=${TMPFS_SIZE:-512m}
+      - /run:rw,nosuid,nodev,size=64m
+    mem_limit: ${MEM_LIMIT:-4g}
+    memswap_limit: ${MEMSWAP_LIMIT:-5g}
+    shm_size: ${SHM_SIZE:-1g}
+    cpus: ${CPU_LIMIT:-2.0}
+    pids_limit: ${PIDS_LIMIT:-1024}
+    ulimits:
+      core:
+        soft: 0
+        hard: 0
+      nofile:
+        soft: 65536
+        hard: 65536
+    networks:
+      - sandbox_net
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  cloudflared:
+    image: ${CLOUDFLARED_IMAGE:-cloudflare/cloudflared:2026.11.2@sha256:55c7e3e8d89d5e8d20b75a82f3602cbf98e06db406e73e282073cfdc5a9a3af6}
+    container_name: sg-${SANDBOX_USER}-cloudflared
+    hostname: ${SANDBOX_USER}-tunnel
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # Zero volumes mounted: cloudflared cannot access any user workspace or host files
+    command:
+      - tunnel
+      - --no-autoupdate
+      - run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?TUNNEL_TOKEN is required}
+    dns:
+      - 1.1.1.1
+      - 9.9.9.9
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.5
+    pids_limit: 128
+    ulimits:
+      core:
+        soft: 0
+        hard: 0
+    depends_on:
+      sandbox:
+        condition: service_healthy
+    networks:
+      - sandbox_net
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  sandbox_net:
+    driver: bridge
+    driver_opts:
+      # Deterministic short interface name (<= 15 chars, e.g. br-sg2001) for host firewall rules
+      com.docker.network.bridge.name: br-sg${USER_UID}
+    ipam:
+      config:
+        # Dedicated /28 subnet per tenant within 172.30.0.0/16 (protected by DOCKER-USER rules)
+        - subnet: ${SANDBOX_SUBNET:?SANDBOX_SUBNET is required}

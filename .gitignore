@@ -1,0 +1,8 @@
+# Never commit real tenant credentials, tokens, or build pins containing secrets
+users/*.env
+!users/user.env.example
+
+# Disk images, backups, local logs
+*.img
+*.log
+.DS_Store

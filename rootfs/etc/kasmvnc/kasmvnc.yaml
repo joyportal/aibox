@@ -1,0 +1,24 @@
+desktop:
+  resolution:
+    width: 1920
+    height: 1080
+  allow_resize: true
+  pixel_depth: 24
+
+network:
+  protocol: https
+  interface: 0.0.0.0
+  websocket_port: 6901
+  use_ipv4: true
+  use_ipv6: false
+  ssl:
+    pem_certificate: /home/sandbox/.vnc/self.pem
+    pem_key: /home/sandbox/.vnc/self.key
+    require_ssl: true
+
+user_session:
+  session_type: exclusive
+  concurrent_connections_prompt: false
+
+runtime_configuration:
+  allow_client_to_override_kasm_server_settings: true

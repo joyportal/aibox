@@ -1,0 +1,14 @@
+# ==============================================================================
+# Optional Hardened SSH Overlay (loaded automatically by sandbox.sh when ENABLE_SSH=true)
+# ==============================================================================
+# Grants ONLY the additional SYS_CHROOT capability required by OpenSSH privilege
+# separation (/run/sshd) and exposes internal port 2222 to the user's cloudflared
+# sidecar ONLY (still zero ports published on the host!).
+# ==============================================================================
+
+services:
+  sandbox:
+    cap_add:
+      - SYS_CHROOT
+    expose:
+      - "2222"

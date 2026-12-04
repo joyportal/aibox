@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Name=Google Chrome (Sandbox)
+GenericName=Web Browser
+Comment=Google Chrome with container-safe flags
+Exec=/usr/local/bin/chrome-sandbox-wrapper %U
+Terminal=false
+Icon=google-chrome
+Type=Application
+Categories=Network;WebBrowser;
+MimeType=text/html;text/xml;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
+StartupNotify=true
