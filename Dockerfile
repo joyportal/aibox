@@ -246,7 +246,7 @@ RUN set -eux; \
       apt-get install -y --no-install-recommends tailscale iptables; \
       rm -rf /var/lib/apt/lists/*; \
       command -v tailscale >/dev/null; \
-      command -v tailscaled >/dev/null; \
+      test -x /usr/sbin/tailscaled; \
     fi
 
 # ------------------------------------------------------------------------------
