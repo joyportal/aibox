@@ -6,7 +6,7 @@
 # OS:        Ubuntu 24.04 LTS (pinned by multi-arch manifest digest)
 # Desktop:   XFCE4 + KasmVNC (HTTPS/WSS only, no plaintext TigerVNC/noVNC)
 # Browser:   Google Chrome Stable (official signed APT repo, --no-sandbox wrapper)
-# Runtime:   Node.js 22 LTS (SHA256 verified), Python 3, Git, ripgrep, fd, jq, tmux
+# Runtime:   Node.js 22 LTS (SHA256 verified), Python 3, Git, ripgrep, fd, jq, tmux, bubblewrap, socat
 # Agents:    Claude Code, OpenCode, Codex CLI, Pi, Antigravity IDE + agy CLI
 #
 # Supply-chain note:
@@ -93,6 +93,8 @@ RUN set -eux; \
       unzip \
       zip \
       tar \
+      bubblewrap \
+      socat \
       build-essential \
       pkg-config \
       python3 \
@@ -119,6 +121,11 @@ RUN set -eux; \
       fonts-noto-color-emoji \
       fonts-jetbrains-mono; \
     ln -sf /usr/bin/fdfind /usr/local/bin/fd; \
+    # Verify Linux agent sandbox prerequisites (Codex CLI & Claude Code) and ensure non-setuid
+    command -v bwrap >/dev/null; \
+    bwrap --version; \
+    test ! -u /usr/bin/bwrap; \
+    command -v socat >/dev/null; \
     # Security: remove build-time SSH host keys (regenerated per user on first start if SSH enabled)
     rm -f /etc/ssh/ssh_host_*_key*; \
     mkdir -p /run/sshd /etc/ssh/authorized_keys; \
