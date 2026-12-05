@@ -49,6 +49,35 @@ Host DOCKER-USER / INPUT Firewall:
 
 ---
 
+## Project Structure
+
+```text
+.
+├── Dockerfile                              # Shared read-only base image (Ubuntu 24.04 + XFCE4 + KasmVNC + IDEs + Agents)
+├── docker-compose.yml                      # Parameterized per-user stack (sandbox + cloudflared sidecar)
+├── docker-compose.ssh.yml                  # Optional overlay: hardened pubkey-only OpenSSH (ENABLE_SSH=true)
+├── docker-compose.tailscale.yml            # Optional overlay: Tailscale kernel TUN mode (TAILSCALE_MODE=tun)
+├── sandbox.sh                              # Minimal ops wrapper around `docker compose -p sg-<user>`
+├── users/user.env.example                  # Per-tenant configuration template (users/*.env is gitignored)
+├── rootfs/
+│   ├── etc/kasmvnc/kasmvnc.yaml            # KasmVNC HTTPS-only config (per-instance self-signed TLS cert)
+│   ├── etc/ssh/sshd_config.d/              # Hardened sshd config (port 2222, pubkey-only, PermitRootLogin no)
+│   ├── etc/xdg/xfce4/.../xfwm4.xml         # Compositor disabled for smoother low-overhead VNC
+│   └── usr/local/bin/
+│       ├── entrypoint.sh                   # Brief root UID/GID + VNC/SSH/Tailscale setup -> exec setpriv (non-root)
+│       ├── start-session.sh                # Non-root desktop launcher (lock cleanup, TLS cert gen, KasmVNC + XFCE4)
+│       ├── chrome-sandbox-wrapper          # Container-safe Chrome wrapper (registered as x-www-browser)
+│       ├── antigravity-sandbox-wrapper     # Container-safe Antigravity IDE Electron wrapper
+│       └── orca-sandbox-wrapper            # Container-safe Orca IDE Electron wrapper
+├── scripts/
+│   ├── setup-host-firewall.sh              # Host DOCKER-USER + INPUT multi-tenant isolation (+ systemd unit)
+│   ├── manage-quota-disk.sh                # Per-tenant fixed-cap sparse ext4 loop disk quota manager
+│   └── update-pins.sh                      # Upstream SHA256 checksum refresh helper
+└── .github/workflows/build-image.yml       # Automated CI lint, strict SHA256 build, GHCR push & SLSA attestation
+```
+
+---
+
 ## Quick Start (Pull from GHCR — No Build Needed)
 
 ### 1. Prepare the VPS (One-Time Setup)
@@ -196,7 +225,7 @@ To remap container UIDs to unprivileged host sub-UIDs (`100000+`):
 # Tenant lifecycle
 sudo ./sandbox.sh add bob --quota 50G
 ./sandbox.sh up bob
-./sandbox.sh restart bob          # Auto-cleans X11 & Chrome/Electron Singleton locks
+./sandbox.sh restart bob          # Auto-cleans X11 & Chrome/Antigravity/Orca Singleton locks
 ./sandbox.sh status               # Overview of all tenants & disk usage
 ./sandbox.sh logs bob sandbox     # Tail desktop logs (or cloudflared)
 ./sandbox.sh shell bob            # Non-root bash shell inside bob's sandbox

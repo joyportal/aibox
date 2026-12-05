@@ -49,6 +49,35 @@ Internet
 
 ---
 
+## 项目目录结构
+
+```text
+.
+├── Dockerfile                              # 单一共享只读基础镜像（Ubuntu 24.04 + XFCE4 + KasmVNC + IDE + Agents）
+├── docker-compose.yml                      # 参数化单用户模板（sandbox + cloudflared sidecar）
+├── docker-compose.ssh.yml                  # 可选叠加：加固仅公钥 OpenSSH（ENABLE_SSH=true 时自动加载）
+├── docker-compose.tailscale.yml            # 可选叠加：Tailscale 内核 TUN 模式（TAILSCALE_MODE=tun 时自动加载）
+├── sandbox.sh                              # 极简运维脚本（封装 `docker compose -p sg-<user>`）
+├── users/user.env.example                  # 租户配置模板（真实 users/*.env 已加入 .gitignore）
+├── rootfs/
+│   ├── etc/kasmvnc/kasmvnc.yaml            # KasmVNC 强制 HTTPS 配置（每实例动态生成自签 TLS 证书）
+│   ├── etc/ssh/sshd_config.d/              # 加固 sshd 配置（端口 2222、仅公钥、禁 root 登录）
+│   ├── etc/xdg/xfce4/.../xfwm4.xml         # 关闭 XFCE 窗口合成器以降低 CPU/内存占用
+│   └── usr/local/bin/
+│       ├── entrypoint.sh                   # 短暂 root 初始化 UID/GID/VNC/SSH/Tailscale -> exec setpriv 永久降权
+│       ├── start-session.sh                # 非 root 会话启动（清锁、生成证书、前台启动 KasmVNC + XFCE4）
+│       ├── chrome-sandbox-wrapper          # Google Chrome 容器安全包装脚本（已注册为 x-www-browser）
+│       ├── antigravity-sandbox-wrapper     # Antigravity IDE Electron 包装脚本
+│       └── orca-sandbox-wrapper            # Orca IDE Electron 包装脚本
+├── scripts/
+│   ├── setup-host-firewall.sh              # 宿主机 DOCKER-USER + INPUT 多租户隔离防火墙（含 systemd 持久化）
+│   ├── manage-quota-disk.sh                # 每用户固定上限 Sparse ext4 Loop 磁盘配额管理
+│   └── update-pins.sh                      # 上游 SHA256 校验值拉取辅助脚本
+└── .github/workflows/build-image.yml       # GitHub Actions 校验、严格构建、GHCR 推送与 SLSA 溯源签名
+```
+
+---
+
 ## 快速开始（直接从 GHCR 拉取镜像，免构建）
 
 ### 1. VPS 基础环境准备（全机执行一次）
@@ -196,7 +225,7 @@ sudo ./scripts/manage-quota-disk.sh status
 # 租户全生命周期管理
 sudo ./sandbox.sh add bob --quota 50G
 ./sandbox.sh up bob
-./sandbox.sh restart bob          # 重启自动清理 X11 锁与 Chrome/Antigravity Singleton 锁
+./sandbox.sh restart bob          # 重启自动清理 X11 锁与 Chrome/Antigravity/Orca Singleton 锁
 ./sandbox.sh status               # 查看所有租户运行状态与磁盘配额占用
 ./sandbox.sh logs bob sandbox     # 查看桌面日志（或 cloudflared）
 ./sandbox.sh shell bob            # 以非 root 身份进入 bob 容器终端
